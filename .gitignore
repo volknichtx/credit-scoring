@@ -1,3 +1,6 @@
 # Deps
 .DS_Store/
 .idea/
+
+# virtual environments
+.venv/

@@ -1,0 +1,15 @@
+# Direkte Abhängigkeiten der drei Projekt-Notebooks (Python 3.15.0)
+# Installation im Projektstamm: python -m pip install -r requirements.txt
+
+# Daten und Statistik
+numpy==2.5.5
+pandas==3.1.1
+scipy==1.18.1
+
+# Modellierung und Abbildungen
+scikit-learn==1.9.1
+matplotlib==3.11.2
+
+# Notebook-Ausgaben und Kernel
+ipython==9.19.1
+ipykernel==7.4.0

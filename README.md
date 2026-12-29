@@ -4,9 +4,9 @@ Banken und Fintechs nutzen Scoring-Modelle für Kreditentscheidungen. In diesem 
 
 ## Kurzfassung
 
-- **Umgesetzt** sind die explorative Datenanalyse (EDA), das Preprocessing, das erste Training von fünf Verfahren und der Vergleich ihrer Kennzahlen, Konfusionsmatrizen und ROC-Kurven.
+- **Umgesetzt** sind die explorative Datenanalyse (EDA), das Preprocessing, das Training von fünf Verfahren und ihr vollständiger interner Vergleich. Daraus sind eine Vorauswahl von drei Kandidaten und ein Validierungsplan entstanden.
 - **Zentrales Ergebnis.** Die beste Trennschärfe und die geringsten Fehlerkosten entfallen auf verschiedene Modelle. Der Random Forest sortiert die Verträge im Mittel am besten. Bei der festen Entscheidungsschwelle 0,5 verursacht er aber die höchsten Kosten aller lernenden Verfahren.
-- **Einordnung.** Alle Werte stammen aus interner Validierung auf 800 Trainingsfällen. Die 200 Testfälle sind zurückgehalten, und ein endgültiges Modell ist noch nicht ausgewählt.
+- **Einordnung.** Alle Werte stammen aus interner Validierung auf 800 Trainingsfällen. Die 200 Testfälle sind zurückgehalten, Testergebnisse liegen noch nicht vor. Modell, Merkmalsvariante und Schwelle sind weiterhin offen.
 
 **Inhalt:** [Projektziel und Daten](#projektziel-und-daten) · [Aufbau des Projekts](#aufbau-des-projekts) · [Lokale Ausführung](#lokale-ausführung) · [Erkenntnisse der EDA](#erkenntnisse-der-eda) · [Preprocessing](#preprocessing) · [Modellierung](#modellierung) · [Ergebnisse](#ergebnisse-der-internen-validierung) · [Status und Ausblick](#status-und-ausblick) · [Quellen](#quellen-und-lizenz)
 
@@ -35,7 +35,7 @@ Das Projekt ist eine wissenschaftliche Untersuchung. Die Scores sind weder als A
 |---|---|---|
 | [`exploratory_data_analysis.ipynb`](notebooks/exploratory_data_analysis.ipynb) | Welche Datenqualität, Verteilungen, Zusammenhänge und Gruppenunterschiede liegen vor? | Begründet die Behandlung der Merkmale, die Altersgruppen und die Grenzen der Auswertung |
 | [`data_preprocessing.ipynb`](notebooks/data_preprocessing.ipynb) | Wie werden aus Rohdaten vergleichbare Modelleingaben? | Legt Aufteilung, Zielkodierung, zwei Merkmalsvarianten und gemeinsame Folds fest und prüft sie |
-| [`model_training.ipynb`](notebooks/model_training.ipynb) | Wie schneiden verschiedene Verfahren unter gleichen Bedingungen ab? | Trainiert die Pipelines, erzeugt Vorhersagen und vergleicht die Ergebnisse |
+| [`model_training.ipynb`](notebooks/model_training.ipynb) | Wie schneiden verschiedene Verfahren unter gleichen Bedingungen ab? | Trainiert die Pipelines, vergleicht ihre Vorhersagen, begründet die Vorauswahl und plant die Optimierung |
 
 Inhaltlich bauen die Notebooks aufeinander auf. Technisch läuft jedes für sich, denn die Modellierung erzeugt alle nötigen Vorbereitungsschritte aus den Rohdaten neu. Vorhersagen und angepasste Modelle entstehen nur im Arbeitsspeicher und werden bisher nicht exportiert. Gespeichert sind die Ausgaben und Abbildungen in den Notebooks.
 
@@ -55,32 +55,37 @@ flowchart TD
     F --> V["160 Fälle · transformieren und vorhersagen"]
     V --> O["8.000 Vorhersagen zu 800 Verträgen"]
     O --> M["Interner Modellvergleich"]
-    M -.-> Z["Einmalige Abschlussevaluation · geplant"]
+    M --> C["Vorauswahl · drei Kandidaten"]
+    C -.-> N["Optimierung mit verschachtelter Kreuzvalidierung · geplant"]
+    T -.-> N
+    N -.-> Z["Einmalige Abschlussevaluation · geplant"]
     H -.-> Z
 ```
 
 ## Lokale Ausführung
 
-**Umgebung einrichten.** Eine Datei mit festgeschriebenen Abhängigkeiten gibt es im Projekt noch nicht. Die folgenden Befehle sind ein Beispiel für macOS und Linux und werden im Projektstamm ausgeführt. Unter Windows lautet der Aktivierungsbefehl `.venv\Scripts\activate`.
+**Umgebung einrichten.** Wir verwenden Python 3.15.0. Die exakten Versionen der direkt benötigten Pakete stehen in [`requirements.txt`](requirements.txt). Unter macOS und Linux richten diese Befehle im Projektstamm die Umgebung ein.
 
 ```bash
 python3.15 -m venv .venv
 source .venv/bin/activate
-python -m pip install numpy==2.5.5 pandas==3.1.1 scipy==1.18.1 \
-    scikit-learn==1.9.1 matplotlib==3.11.2 ipykernel==7.4.0
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
-| Komponente | Version | Aufgabe |
-|---|---|---|
-| Python | 3.15.0 | Laufzeitumgebung |
-| NumPy | 2.5.5 | Numerische Berechnungen |
-| pandas | 3.1.1 | Tabellen, Import und Auswertung |
-| scikit-learn | 1.9.1 | Aufteilung, Vorverarbeitung, Modelle und Kennzahlen |
-| Matplotlib | 3.11.2 | Abbildungen |
-| SciPy | 1.18.1 | Chi-Quadrat-Statistik in der EDA |
-| ipykernel | 7.4.0 | Ausführung der Notebooks, etwa in VS Code mit Jupyter-Erweiterung |
+In der Windows PowerShell ersetzen `py -3.15 -m venv .venv` und `.venv\Scripts\Activate.ps1` die ersten beiden Befehle.
 
-Die Tabelle beschreibt unseren Ausführungsstand und keine Mindestanforderungen. Die ersten fünf Versionen gibt das Modellierungsnotebook aus, SciPy und ipykernel stammen aus der lokalen Projektumgebung.
+| Paket | Aufgabe |
+|---|---|
+| NumPy | Numerische Berechnungen |
+| pandas | Tabellen, Import und Auswertung |
+| SciPy | Chi-Quadrat-Statistik in der EDA |
+| scikit-learn | Aufteilung, Vorverarbeitung, Modelle und Kennzahlen |
+| Matplotlib | Abbildungen |
+| IPython | Darstellung von Tabellen und Texten in den Notebooks |
+| ipykernel | Ausführung der Notebooks, etwa in VS Code mit Jupyter-Erweiterung |
+
+Die festgelegten Versionen beschreiben unseren Ausführungsstand und keine Mindestanforderungen. Pakete, die pip als deren Abhängigkeiten mitinstalliert, sind nicht festgeschrieben.
 
 **Notebooks ausführen**
 
@@ -96,7 +101,9 @@ Die Tabelle beschreibt unseren Ausführungsstand und keine Mindestanforderungen.
 | „Datenstand weicht von der EDA ab“ | Inhalt oder Zeilenreihenfolge von `german.data` wurde verändert |
 | „Trainingsindizes weichen ab“ | Daten, Einstellungen der Aufteilung oder Bibliotheksversion unterscheiden sich |
 
-**Reproduzierbarkeit.** Wir verwenden den Zufallsstart 42 und für alle Modelle dieselben Folds. Preprocessing und Modellierung prüfen außerdem Rohdaten und Trainingsindex anhand von Prüfsummen. Mit anderen Paketversionen haben wir einzelne abweichende Vorhersagen beobachtet. Die Ursache ist nicht eingegrenzt, identische Ergebnisse in jeder Umgebung sind daher nicht zugesichert.
+**Reproduzierbarkeit.** Wir verwenden den Zufallsstart 42 und für alle Modelle dieselben Folds. Preprocessing und Modellierung prüfen außerdem Rohdaten und Trainingsindex anhand von Prüfsummen.
+
+Den Neuaufbau aus `requirements.txt` haben wir am 29.12.2026 unter macOS auf Apple Silicon mit Python 3.15.0 getestet. Alle drei Notebooks liefen in der neuen Umgebung fehlerfrei durch. Tabellen und Abbildungen stimmten mit den gespeicherten Ausgaben überein, die 8.000 Vorhersagen mit denen der Projektumgebung. Linux und Windows haben wir nicht getestet. Mit anderen Paketversionen haben wir einzelne abweichende Vorhersagen beobachtet. Die Ursache ist nicht eingegrenzt, identische Ergebnisse in jeder Umgebung sind daher nicht zugesichert.
 
 ## Erkenntnisse der EDA
 
@@ -136,7 +143,7 @@ Diese Zahlen beschreiben historische Verträge. Ob ein Modell einzelne Gruppen h
 1. **Aufteilung.** `train_test_split` trennt 800 Trainings- und 200 Testfälle. Durch die Stratifizierung bleibt der Klassenanteil in beiden Teilen gleich.
 2. **Ziel und Gruppen.** `y_train` behält die Originalcodes, `y_train_model` enthält die Modellcodes. `groups_train` bewahrt die drei Gruppenmerkmale und die Altersgruppen für spätere Auswertungen auf. Die Altersgruppe selbst ist kein Modellmerkmal.
 3. **Metrische Merkmale.** `StandardScaler` bringt Laufzeit, Betrag und gegebenenfalls Alter auf eine gemeinsame Skala. Bei der regularisierten logistischen Regression hinge die Stärke der Bestrafung sonst von der Einheit ab. Baumverfahren brauchen diesen Schritt nicht, erhalten so aber dieselben Eingaben.
-4. **Kategoriale Merkmale.** `OneHotEncoder` bildet für jede zulässige Ausprägung eine eigene Spalte. So unterstellen wir keine gleichen Abstände zwischen Codes. Die Kategorien stammen aus dem geprüften Codebuch. A47 ist zulässig, aber unbeobachtet, und erhält eine Spalte aus Nullen. Ein unzulässiger Code wie A95 löst dagegen einen Fehler aus. Seltene Kategorien fassen wir nicht zusammen.
+4. **Kategoriale Merkmale.** `OneHotEncoder` bildet für jede zulässige Ausprägung eine eigene Spalte. So unterstellen wir keine gleichen Abstände zwischen Codes. Die Kategorien stammen aus dem geprüften Codebuch. A47 ist zulässig, aber unbeobachtet, und erhält eine Spalte aus Nullen. Den unzulässigen Code A95 weist dagegen bereits die Schemaprüfung zurück. Der Encoder verarbeitet anschließend nur die Merkmale der jeweiligen Variante, in B also nicht `personal_status_sex`. Seltene Kategorien fassen wir nicht zusammen.
 5. **Varianten.** `make_preprocessor` verbindet beide Schritte in einem `ColumnTransformer` und liefert unangepasste Vorlagen für zwei Varianten.
 6. **Folds.** `StratifiedKFold` teilt die Trainingsfälle in fünf gleich große Teile. Jeder Teil dient einmal zur Validierung (160 Fälle, davon 48 problematisch), die übrigen vier zum Anpassen (640 Fälle, davon 192 problematisch).
 
@@ -167,11 +174,13 @@ Jede Zeile enthält sieben Felder. `row_id` und `fold` ordnen den Vertrag zu, `m
 
 Die Einstellungen standen vor dem ersten Training fest. Die drei Baumverfahren verwenden den Zufallsstart 42. Eine Optimierung hat noch nicht stattgefunden.
 
+**Übergabe an spätere Auswertungen.** Abschnitt 7.1 des Notebooks stellt fünf geprüfte Tabellen bereit. `oof_predictions` enthält die Vorhersagen, `fold_metrics` die Kennzahlen je Fold, `model_comparison` deren Zusammenfassung und `pooled_metrics` die Werte über alle 800 Verträge. `oof_with_groups` ordnet jeder Vorhersage über `row_id` die Gruppenmerkmale ihres Vertrags zu. Die Tabellen bestehen nur im laufenden Kernel. Nach einem Neustart müssen die Zellen erneut laufen.
+
 ## Ergebnisse der internen Validierung
 
 **Kennzahlen.** `compute_metrics` berechnet alle Werte aus Klassen und Scores, `metrics_by` wendet dies je Fold oder über alle Fälle an, und `summarize_folds` bildet Mittelwert und Standardabweichung der Folds.
 
-- **Rangfolge.** ROC-AUC (Fläche unter der Receiver-Operating-Characteristic-Kurve) misst, wie zuverlässig problematische Verträge höhere Scores erhalten als unproblematische. Ein Wert von 0,5 bedeutet keine Trennschärfe. Der Mittelwert über fünf Folds ist unser primäres Vergleichsmaß. Average Precision betrachtet zusätzlich, wie viele Warnungen zutreffen.
+- **Rangfolge.** ROC-AUC (Fläche unter der Receiver-Operating-Characteristic-Kurve) misst, wie zuverlässig problematische Verträge höhere Scores erhalten als unproblematische. Ein Wert von 0,5 entspricht bei der mittleren Paarordnung einer zufälligen Rangfolge. Dass die gesamte Kurve auf der Diagonalen liegt, folgt daraus nicht. Der Mittelwert über fünf Folds ist unser primäres Vergleichsmaß. Average Precision fasst die Precision über verschiedene Schwellen zusammen und gewichtet sie mit dem jeweiligen Zuwachs des Recalls.
 - **Einstufung bei 0,5.** Accuracy, Balanced Accuracy, Precision, Recall und F1 hängen von der Schwelle ab. Recall ist der Anteil erkannter Probleme, Precision der Anteil zutreffender Warnungen. Ohne jede Warnung ist die Precision nicht bestimmbar.
 - **Güte der Scores.** Der Brier Score mittelt die quadrierten Abweichungen zwischen Score und Klasse. Ein kleinerer Wert allein belegt keine bessere Kalibrierung.
 - **Kosten.** Wir rechnen mit C = 5 · FN + FP. FN sind übersehene Probleme, FP Fehlalarme. Die Gewichte stammen aus dem Statlog-Benchmark und sind keine Eurobeträge.
@@ -188,31 +197,43 @@ Jede Zelle zeigt Variante A / Variante B. Accuracy, Recall und ROC-AUC sind Mitt
 
 Fett markiert ist der jeweils günstigste Wert einer Spalte.
 
-- **Gute Rangfolge, hohe Kosten.** Der Random Forest erreicht in Variante A die höchste ROC-AUC, übersieht bei 0,5 aber 151 von 240 Problemen. Die ROC-AUC bewertet alle Schwellen gemeinsam, die Kosten nur eine einzige.
+- **Gute Rangfolge, hohe Kosten.** Der Random Forest erreicht in beiden Varianten die höchste mittlere ROC-AUC und Average Precision. Bei 0,5 übersieht er aber 151 (A) und 147 (B) von 240 Problemen und verursacht die höchsten Kosten der lernenden Verfahren. Die ROC-AUC bewertet alle Schwellen gemeinsam, die Kosten nur eine einzige.
 - **Gleiche Kosten, andere Fehler.** Logistische Regression B und Entscheidungsbaum A kosten je 733 Einheiten. Die Regression hat 132 FN und 73 FP, der Baum 127 FN und 98 FP. Fünf weniger übersehene Probleme gleichen 25 zusätzliche Fehlalarme genau aus. Dabei unterscheiden sich Verfahren und Variante zugleich.
-- **Einfache Kostenreferenz.** Stuft man rechnerisch alle Verträge als problematisch ein, kostet das 560 Einheiten und damit weniger als jedes Modell bei 0,5. Diese Regel unterscheidet nicht zwischen Verträgen und dient nur als Referenz. Sie zeigt, warum wir die Schwelle noch untersuchen müssen.
-- **Einfluss der Gruppenmerkmale.** Ohne sie wechselt die Einstufung bei 38 (logistische Regression), 13 (Entscheidungsbaum), 48 (Random Forest) und 50 (Gradient Boosting) von 800 Verträgen. Beim Boosting fallen 27 Fehler weg und 23 kommen hinzu. Ähnliche Gesamtwerte können also unterschiedliche Verträge betreffen.
+- **Einfache Kostenreferenz.** Stuft man rechnerisch alle Verträge als problematisch ein, entstehen 560 Fehlalarme. Das kostet 560 Einheiten und damit weniger als jedes Modell bei 0,5. Diese Regel unterscheidet nicht zwischen Verträgen. Sie dient nur als Referenz und ist keine Empfehlung für reale Kreditentscheidungen. Sie zeigt, warum wir die Schwelle noch untersuchen müssen.
+- **Geringe Streuung, begrenzte Kalibrierung.** Gradient Boosting hat unter den lernenden Verfahren die kleinste Standardabweichung der ROC-AUC zwischen den Folds (0,030 in A und 0,038 in B). In B liegt der Mittelwert mit 0,776 nahe an dem des Random Forest (0,778). Seine hohen Scores überschätzen jedoch den beobachteten Anteil. Im höchsten Intervall von Variante A beträgt der mittlere Score 0,876, tatsächlich problematisch sind 20 von 33 Verträgen.
+- **Einfluss der Gruppenmerkmale.** Ohne sie wechselt die Einstufung bei 38 (logistische Regression), 13 (Entscheidungsbaum), 48 (Random Forest) und 50 (Gradient Boosting) von 800 Verträgen. Beim Boosting fallen 27 Fehler weg und 23 kommen hinzu. Ähnliche Gesamtwerte können also unterschiedliche Verträge betreffen und ersetzen keine Prüfung der Fehler nach Gruppen. Weder eine Diskriminierung noch die Wirkung eines einzelnen Merkmals lässt sich daraus ableiten.
 
 **Grenzen.** Random Forest, Gradient Boosting und logistische Regression liegen bei der ROC-AUC je Variante höchstens 0,019 auseinander, bei Standardabweichungen zwischen den Folds von 0,030 bis 0,064. Außerdem überlappen sich die Trainingsanteile. Eine gesicherte Überlegenheit lässt sich daraus nicht ableiten.
 
+**Vorauswahl.** Drei Verfahren untersuchen wir weiter.
+
+- **Logistische Regression.** Sie ist vergleichsweise gut erklärbar und verursacht in Variante B mit 733 Einheiten die niedrigsten Kosten aller fünf Verfahren.
+- **Random Forest.** Er sortiert die Verträge im Mittel am besten. Offen ist, ob eine andere Schwelle besser zu seinen Scores passt.
+- **Gradient Boosting.** Es kostet bei 0,5 in beiden Varianten 20 Einheiten weniger als der Random Forest, und seine ROC-AUC schwankt unter den lernenden Verfahren am wenigsten.
+
+Der einzelne Entscheidungsbaum bleibt nachvollziehbare Regelreferenz, der DummyClassifier die konstante Baseline.
+
 ## Status und Ausblick
+
+Das Modellierungsnotebook ist abgeschlossen. Sein Kapitel 8 beantwortet die Forschungsfragen M1 bis M4 zu Trennschärfe, Fehlerkosten, Gruppenmerkmalen und geeigneten Kandidaten.
 
 | Arbeitspaket | Status |
 |---|---|
 | EDA, Preprocessing, Training der fünf Verfahren | Umgesetzt |
 | Vergleich von Kennzahlen, Konfusionsmatrizen und ROC-Kurven | Umgesetzt |
-| Precision-Recall-Kurven, Kalibrierung, Streuung, Einfluss der Gruppenmerkmale im Gesamtvergleich | Geplant |
-| Kandidatenauswahl, Schwelle und Optimierung | Geplant |
-| Modellfairness und Transparenz | Geplant |
+| Precision-Recall-Kurven, Kalibrierung, Streuung, Einfluss der Gruppenmerkmale im Gesamtvergleich | Umgesetzt |
+| Vorauswahl der Kandidaten und Validierungsplan | Umgesetzt |
+| Optimierung und Wahl der Schwelle mit verschachtelter Kreuzvalidierung | Geplant |
+| Modellfairness, also Modellfehler nach Gruppen | Geplant |
+| Erklärbarkeit der Vorhersagen | Geplant |
 | Abschlussevaluation auf den 200 Testfällen | Geplant |
 
 **Nächste Schritte**
 
-1. **Modellvergleich abschließen.** Wie viele Warnungen treffen bei gleichem Recall zu? Passen die Scores zu den beobachteten Anteilen? Wie stabil sind die Unterschiede über die Folds?
-2. **Kandidaten auswählen und optimieren.** Welche Modelle überzeugen bei Trennschärfe, Fehlern, Stabilität und Interpretierbarkeit? Welche Schwelle passt zu den Fehlerkosten? Hyperparameter, Klassengewichte und Samplingverfahren sind mögliche Experimente. Optimierung und Bewertung trennen wir durch interne Validierung, Gewichtung und Sampling bleiben auf die Trainingsanteile beschränkt.
-3. **Modellfairness prüfen.** Unterscheiden sich Falsch-Positiv- und Falsch-Negativ-Raten zwischen den Gruppen? Wir nennen Zähler und Nenner, kennzeichnen nicht bestimmbare Raten und diskutieren die Folgen beider Fehlerarten getrennt.
-4. **Entscheidungen erklären.** Welche Merkmale und Regeln prägen die Vorhersagen? Ausgangspunkt sind Koeffizienten und Baumregeln. Für komplexere Modelle kommen Verfahren wie SHAP infrage, umgesetzt ist davon noch nichts.
-5. **Abschließend evaluieren.** Wie gut ist das vorab festgelegte Modell samt Schwelle auf neuen Fällen? Wir passen es auf allen 800 Trainingsfällen an und bewerten es einmalig auf den 200 Testfällen. Unsicherheit, Datengrenzen und Paketversionen dokumentieren wir.
+1. **Kandidaten optimieren.** Welche Einstellungen verbessern die Trennschärfe, und welche Schwelle passt zu den Fehlerkosten? Hyperparameter, Klassengewichte und Samplingverfahren sind mögliche Experimente. In der verschachtelten Kreuzvalidierung wählt die innere Schleife aus. Die äußere bewertet diesen Auswahlprozess auf Fällen, die an der jeweiligen Auswahl nicht beteiligt waren. Gewichtung und Sampling bleiben auf die Trainingsanteile beschränkt. Weil die Vorauswahl bereits auf denselben 800 Verträgen beruht, ist auch das keine völlig unabhängige Bestätigung.
+2. **Modellfairness prüfen.** Bisher liegt nur die explorative Gruppenanalyse der EDA vor. Unterscheiden sich Falsch-Positiv- und Falsch-Negativ-Raten zwischen den Gruppen? Wir nennen Zähler und Nenner, kennzeichnen nicht bestimmbare Raten und diskutieren die Folgen beider Fehlerarten getrennt.
+3. **Entscheidungen erklären.** Welche Merkmale und Regeln prägen die Vorhersagen? Ausgangspunkt sind Koeffizienten und Baumregeln. Für komplexere Modelle kommen Verfahren wie SHAP infrage, umgesetzt ist davon noch nichts.
+4. **Abschließend evaluieren.** Wie gut ist das vorab festgelegte Modell samt Schwelle auf neuen Fällen? Auf die 200 Testfälle greifen wir erst zu, wenn das gesamte Verfahren feststeht. Dann passen wir das Modell auf allen 800 Trainingsfällen an und bewerten es einmalig. Unsicherheit, Datengrenzen und Paketversionen dokumentieren wir.
 
 ## Quellen und Lizenz
 
